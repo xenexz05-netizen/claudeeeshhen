@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ file_name }} — File2Link Bot</title>
+
+    <link rel="preconnect" href="{{ base_url }}">
+    <link rel="dns-prefetch" href="{{ base_url }}">
+
+    {% if is_video or is_audio %}
+    <link rel="preload" href="{{ stream_url }}" as="fetch" crossorigin="anonymous">
+    {% endif %}
+
+    <meta http-equiv="Cache-Control" content="public, max-age=300">
+    <meta property="og:title" content="{{ file_name }} — File2Link Bot">
+    <meta property="og:description" content="Stream or download {{ file_name }} ({{ file_size }}) via File2Link Bot">
+    <meta property="og:type" content="{% if is_video %}video.other{% else %}website{% endif %}">
+    <meta property="og:url" content="{{ watch_url }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ file_name }} — File2Link Bot">
+
+    <style>
+        :root {
+            --green: #00ff88;
+            --green-dim: #00cc66;
+            --green-glow: 0 0 18px #00ff8866, 0 0 40px #00ff8822;
+            --blue: #00aaff;
+            --blue-glow: 0 0 18px #00aaff66;
+            --red: #ff2255;
+            --red-glow: 0 0 18px #ff225566;
+            --bg: #050a0e;
+            --bg2: #0b1219;
+            --bg3: #101c26;
+            --border: #1a2d3a;
+            --text: #c8d8e4;
+            --text-dim: #7a9aac;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .scan-line {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0,255,136,0.015) 2px,
+                rgba(0,255,136,0.015) 4px
+            );
+            z-index: 0;
+        }
+
+        header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(180deg, #0b1a24 0%, transparent 100%);
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+        .logo .prime { color: var(--red); text-shadow: var(--red-glow); }
+        .logo .auto  { color: #ffffff; }
+        .logo .bots  { color: var(--blue); text-shadow: var(--blue-glow); }
+        .logo .sep   { color: var(--border); margin: 0 6px; }
+        .logo .tak   { color: #ffffff; }
+        .logo .ezo   { color: var(--green); text-shadow: var(--green-glow); }
+
+        .header-tag {
+            margin-left: auto;
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 3px 10px;
+            border-radius: 99px;
+        }
+
+        #announce-banner {
+            display: none;
+            background: linear-gradient(90deg, #0d1f2d, #0b1a24);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 24px;
+            font-size: 0.85rem;
+            color: var(--green);
+            position: relative;
+            z-index: 9;
+        }
+        #announce-banner.visible { display: block; }
+
+        main {
+            flex: 1;
+            max-width: 860px;
+            width: 100%;
+            margin: 32px auto;
+            padding: 0 16px;
+            position: relative;
+            z-index: 5;
+        }
+
+        .file-card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px 24px;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+        }
+
+        .file-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            flex-shrink: 0;
+        }
+
+        .file-meta { flex: 1; overflow: hidden; }
+        .file-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #e0eaf2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .file-size {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-top: 3px;
+        }
+        .file-type-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            padding: 3px 10px;
+            border-radius: 99px;
+            border: 1px solid var(--green);
+            color: var(--green);
+            text-shadow: var(--green-glow);
+            white-space: nowrap;
+        }
+
+        .media-container {
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 22px;
+            box-shadow: 0 8px 40px rgba(0,255,136,0.06), 0 4px 30px rgba(0,0,0,0.5);
+        }
+
+        video, audio {
+            width: 100%;
+            display: block;
+            outline: none;
+        }
+        video { max-height: 480px; background: #000; }
+        audio { padding: 12px; background: var(--bg2); }
+
+        .image-container {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 22px;
+            text-align: center;
+            padding: 12px;
+        }
+        .image-container img {
+            max-width: 100%;
+            border-radius: 8px;
+        }
+
+        .doc-placeholder {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 22px;
+        }
+        .doc-placeholder .doc-icon { font-size: 3.5rem; margin-bottom: 12px; }
+        .doc-placeholder p { color: var(--text-dim); font-size: 0.9rem; }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .btn {
+            flex: 1;
+            min-width: 140px;
+            padding: 13px 22px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.18s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00ff88, #00cc66);
+            color: #050a0e;
+            box-shadow: var(--green-glow);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #00ffaa, #00ff88);
+            box-shadow: 0 0 28px #00ff8899, 0 0 60px #00ff8833;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--bg3);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover {
+            border-color: var(--green-dim);
+            color: var(--green);
+            transform: translateY(-2px);
+        }
+
+        .btn-tg {
+            background: #0088cc;
+            color: #fff;
+        }
+        .btn-tg:hover {
+            background: #0099dd;
+            box-shadow: var(--blue-glow);
+            transform: translateY(-2px);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .info-cell {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+        .info-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+        }
+        .info-value {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--green);
+        }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 16px 24px;
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--text-dim);
+            position: relative;
+            z-index: 10;
+        }
+        footer a { color: inherit; text-decoration: none; }
+        footer .fl { color: #ffffff; }
+        footer .prime-f { color: var(--red); text-shadow: var(--red-glow); }
+        footer .auto-f  { color: #ffffff; }
+        footer .bots-f  { color: var(--blue); text-shadow: var(--blue-glow); }
+        footer .tak-f   { color: #ffffff; }
+        footer .ezo-f   { color: var(--green); text-shadow: var(--green-glow); }
+
+        @media (max-width: 560px) {
+            main { margin: 16px auto; }
+            .file-card { padding: 14px 16px; }
+            .btn { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="scan-line"></div>
+
+    <header>
+        <div class="logo">
+            <span class="prime">Prime</span><span class="auto">Auto</span><span class="bots">Bots</span>
+            <span class="sep">|</span>
+            <span class="tak">tak</span><span class="ezo">ezo_5</span>
+        </div>
+        <div class="header-tag">File2Link v2.0</div>
+    </header>
+
+    <div id="announce-banner"></div>
+
+    <main>
+        <div class="file-card">
+            <div class="file-icon">
+                {% if is_video %}🎬{% elif is_audio %}🎵{% elif is_image %}🖼️{% else %}📄{% endif %}
+            </div>
+            <div class="file-meta">
+                <div class="file-name">{{ file_name }}</div>
+                <div class="file-size">{{ file_size }}</div>
+            </div>
+            <div class="file-type-badge">
+                {% if is_video %}VIDEO{% elif is_audio %}AUDIO{% elif is_image %}IMAGE{% else %}FILE{% endif %}
+            </div>
+        </div>
+
+        {% if is_video %}
+        <div class="media-container">
+            <video controls preload="metadata" playsinline>
+                <source src="{{ stream_url }}" type="{{ mime_type }}">
+                Your browser does not support video playback.
+            </video>
+        </div>
+        {% elif is_audio %}
+        <div class="media-container">
+            <audio controls preload="metadata">
+                <source src="{{ stream_url }}" type="{{ mime_type }}">
+                Your browser does not support audio playback.
+            </audio>
+        </div>
+        {% elif is_image %}
+        <div class="image-container">
+            <img src="{{ stream_url }}" alt="{{ file_name }}" loading="lazy">
+        </div>
+        {% else %}
+        <div class="doc-placeholder">
+            <div class="doc-icon">📄</div>
+            <p>This file cannot be previewed in the browser.<br>Use the Download button below.</p>
+        </div>
+        {% endif %}
+
+        <div class="actions">
+            <a href="{{ stream_url }}" class="btn btn-primary" target="_blank">
+                🎬 Stream Now
+            </a>
+            <a href="{{ stream_url }}?download=1" class="btn btn-secondary" download="{{ file_name }}">
+                ⬇️ Download
+            </a>
+            <a href="https://t.me/{{ bot_username }}" class="btn btn-tg" target="_blank">
+                ✈️ Open Bot
+            </a>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-cell">
+                <div class="info-label">File Name</div>
+                <div class="info-value" style="font-size:0.8rem;color:#e0eaf2;word-break:break-all;">{{ file_name }}</div>
+            </div>
+            <div class="info-cell">
+                <div class="info-label">File Size</div>
+                <div class="info-value">{{ file_size }}</div>
+            </div>
+            <div class="info-cell">
+                <div class="info-label">Type</div>
+                <div class="info-value" style="font-size:0.8rem;">{{ mime_type }}</div>
+            </div>
+            <div class="info-cell">
+                <div class="info-label">Range Streaming</div>
+                <div class="info-value">✓ Enabled</div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        Powered by
+        <a href="https://t.me/PrimeAutoBotz" target="_blank">
+            <span class="prime-f">Prime</span><span class="auto-f">Auto</span><span class="bots-f">Bots</span>
+        </a>
+        &nbsp;·&nbsp;
+        <a href="https://t.me/takezo_5" target="_blank">
+            <span class="tak-f">tak</span><span class="ezo-f">ezo_5</span>
+        </a>
+        &nbsp;·&nbsp;
+        <a href="https://t.me/filetolink_05bot" target="_blank">Open Bot</a>
+    </footer>
+
+    <script>
+        // Fetch pushinfo announcement banner
+        fetch('/api/pushinfo')
+            .then(r => r.json())
+            .then(data => {
+                if (data && (data.content || data.type)) {
+                    const banner = document.getElementById('announce-banner');
+                    banner.textContent = '📌 ' + (data.content || '');
+                    banner.classList.add('visible');
+                }
+            })
+            .catch(() => {});
+    </script>
+</body>
+</html>

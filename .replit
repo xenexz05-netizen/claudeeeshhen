@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "python-3.11"]
 
 [deployment]
 router = "application"
@@ -10,6 +10,27 @@ env = { "CI" = "true" }
 
 [workflows]
 runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "File2Link Bot"
+
+[[workflows.workflow]]
+name = "File2Link Bot"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd File2Link-Bot && python main.py"
+waitForPort = 8080
+
+[workflows.workflow.metadata]
+outputType = "console"
 
 [agent]
 stack = "PNPM_WORKSPACE"
@@ -47,3 +68,9 @@ MAX_QUEUE_SIZE = "100"
 GLOBAL_RATE_LIMIT = "False"
 MAX_GLOBAL_REQUESTS_PER_MINUTE = "60"
 NAME = "File2LinkBot"
+MONGO_URL = "mongodb+srv://j4samsungforj4_db_user:LflLeDyoSATxL3bh@cluster0.6nzgfuj.mongodb.net/?appName=Cluster0"
+FQDN = "dbab4625-b965-4c38-bcc1-f953d70c0f32-00-2zmkb70jxbh2q.sisko.replit.dev"
+
+[nix]
+channel = "stable-25_05"
+packages = ["cacert", "libuv"]
