@@ -10,7 +10,6 @@ StreamBot = Client(
     sleep_threshold=Var.SLEEP_THRESHOLD,
     max_concurrent_transmissions=1000,
     in_memory=True,
-    plugins=dict(root="bot/plugins")
 )
 
 multi_clients: dict = {}
