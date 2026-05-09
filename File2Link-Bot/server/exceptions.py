@@ -1,6 +1,3 @@
-class FileNotFound(Exception):
-    pass
+from utils.exceptions import FileNotFound, InvalidHash
 
-
-class InvalidHash(Exception):
-    pass
+__all__ = ["FileNotFound", "InvalidHash"]

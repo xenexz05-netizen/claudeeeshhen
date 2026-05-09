@@ -3,7 +3,7 @@ from typing import Any, AsyncGenerator, Dict
 from pyrogram import Client
 from pyrogram.errors import FloodWait
 from pyrogram.types import Message
-from server.exceptions import FileNotFound
+from utils.exceptions import FileNotFound
 from utils.file_properties import get_media
 from utils.logger import logger
 from vars import Var
