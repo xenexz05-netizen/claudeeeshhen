@@ -1,5 +1,5 @@
-from pyrogram import Client
 from pyrogram.types import CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from bot import StreamBot
 from utils.broadcast import cancel_broadcast
 from utils.database import db
 from utils.messages import START_MSG, HELP_MSG, ABOUT_MSG
@@ -7,8 +7,8 @@ from utils.force_channel import check_force_sub
 from vars import Var
 
 
-@Client.on_callback_query()
-async def callback_handler(client: Client, query: CallbackQuery):
+@StreamBot.on_callback_query()
+async def callback_handler(client, query: CallbackQuery):
     data = query.data
 
     if data == "close_panel":

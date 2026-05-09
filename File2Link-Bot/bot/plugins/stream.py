@@ -1,14 +1,16 @@
 import asyncio
 import secrets
-from pyrogram import Client, filters
+from pyrogram import filters
 from pyrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
 from pyrogram.errors import FloodWait
+from bot import StreamBot
 from utils.database import db
 from utils.decorators import check_banned
 from utils.bot_utils import gen_links
 from utils.force_channel import check_force_sub
 from utils.rate_limiter import rate_limiter
 from utils.file_properties import get_media
+from utils.logger import logger
 from vars import Var
 
 SUPPORTED_TYPES = (
@@ -17,9 +19,9 @@ SUPPORTED_TYPES = (
 )
 
 
-@Client.on_message(SUPPORTED_TYPES & filters.private)
+@StreamBot.on_message(SUPPORTED_TYPES & filters.private)
 @check_banned
-async def file_handler(client: Client, message: Message):
+async def file_handler(client, message: Message):
     user = message.from_user
     if not await db.is_user_exist(user.id):
         await db.add_user(user.id)
@@ -47,9 +49,7 @@ async def file_handler(client: Client, message: Message):
             stored_msg = await message.copy(chat_id=Var.BIN_CHANNEL)
 
         rate_limiter.record_request(user.id)
-
         links = await gen_links(stored_msg)
-
         await status_msg.delete()
         await message.reply_text(
             f"✅ **File stored successfully!**\n\n"
@@ -63,14 +63,12 @@ async def file_handler(client: Client, message: Message):
                 ]
             ]),
         )
-
     except FloodWait as e:
         await status_msg.edit_text(f"⏳ FloodWait — retrying in {e.value}s...")
         await asyncio.sleep(e.value)
         await status_msg.delete()
     except Exception as e:
         error_id = secrets.token_hex(6)
-        from utils.logger import logger
         logger.error(f"file_handler error [{error_id}]: {e}", exc_info=True)
         await status_msg.edit_text(
             f"❌ An error occurred.\n**Error ID:** `{error_id}`"

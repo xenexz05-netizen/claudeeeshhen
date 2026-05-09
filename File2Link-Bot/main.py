@@ -5,6 +5,7 @@ import sys
 import uvloop
 from aiohttp import web
 from pyrogram import idle
+from pyrogram.errors import FloodWait
 
 from bot import StreamBot, multi_clients, work_loads
 from bot.clients import initialize_clients, cleanup_clients
@@ -14,32 +15,15 @@ from utils.keepalive import ping_server
 from utils.logger import logger
 from vars import Var
 
-import importlib
-
-_PLUGINS = [
-    "bot.plugins.start",
-    "bot.plugins.stream",
-    "bot.plugins.admin",
-    "bot.plugins.callbacks",
-]
+asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
 
 
 def load_plugins():
-    count = 0
-    for mod_path in _PLUGINS:
-        try:
-            mod = importlib.import_module(mod_path)
-            for name in dir(mod):
-                obj = getattr(mod, name)
-                if callable(obj) and hasattr(obj, "handlers"):
-                    for handler, group in obj.handlers:
-                        StreamBot.add_handler(handler, group)
-                        count += 1
-        except Exception as e:
-            logger.error(f"Failed to load plugin {mod_path}: {e}", exc_info=True)
-    return count
-
-asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
+    import bot.plugins.start
+    import bot.plugins.stream
+    import bot.plugins.admin
+    import bot.plugins.callbacks
+    print("   ✓ Plugins loaded (handlers self-registered via @StreamBot decorators)")
 
 
 async def set_commands():
@@ -60,13 +44,20 @@ async def main():
     await db.connect()
     print("   ✓ PostgreSQL connected")
 
-    await StreamBot.start()
+    load_plugins()
+
+    while True:
+        try:
+            await StreamBot.start()
+            break
+        except FloodWait as e:
+            print(f"   ⏳ Telegram flood wait: {e.value}s — waiting before retry...")
+            logger.warning(f"FloodWait on start: sleeping {e.value}s")
+            await asyncio.sleep(e.value + 5)
+
     bot_info = await StreamBot.get_me()
     StreamBot.username = bot_info.username
     print(f"   ✓ Bot started as @{StreamBot.username}")
-
-    handler_count = load_plugins()
-    print(f"   ✓ Loaded {handler_count} handlers from {len(_PLUGINS)} plugins")
 
     await initialize_clients()
     await set_commands()
