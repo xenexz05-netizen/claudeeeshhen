@@ -24,13 +24,12 @@ args = "File2Link Bot"
 name = "File2Link Bot"
 author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd File2Link-Bot && python main.py"
-waitForPort = 8080
-
 [workflows.workflow.metadata]
 outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd File2Link-Bot && PORT=8000 python main.py"
 
 [agent]
 stack = "PNPM_WORKSPACE"
@@ -39,6 +38,10 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[[ports]]
+localPort = 8000
+externalPort = 8000
 
 [[ports]]
 localPort = 8080

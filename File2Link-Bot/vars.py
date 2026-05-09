@@ -15,11 +15,7 @@ class Var:
     BOT_TOKEN: str = os.getenv("BOT_TOKEN", "")
     OWNER_ID: int = int(os.getenv("OWNER_ID", "0"))
     BIN_CHANNEL: int = int(os.getenv("BIN_CHANNEL", "0"))
-    _raw_mongo = os.getenv("MONGO_URL", os.getenv("DATABASE_URL", ""))
-    if _raw_mongo and "tlsInsecure" not in _raw_mongo:
-        DATABASE_URL: str = _raw_mongo + ("&" if "?" in _raw_mongo else "?") + "tlsInsecure=true"
-    else:
-        DATABASE_URL: str = _raw_mongo
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "")
 
     _missing = [k for k, v in {
         "API_ID": API_ID, "API_HASH": API_HASH,
@@ -30,7 +26,7 @@ class Var:
         raise ValueError(f"Missing required config: {', '.join(_missing)}")
 
     if not DATABASE_URL:
-        raise ValueError("Missing required config: MONGO_URL (MongoDB connection string)")
+        raise ValueError("Missing required config: DATABASE_URL (PostgreSQL connection string)")
 
     FQDN: str = os.getenv("FQDN", "localhost")
     HAS_SSL: bool = _bool(os.getenv("HAS_SSL", "True"))

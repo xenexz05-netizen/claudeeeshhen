@@ -1,10 +1,9 @@
 pyrofork==2.3.48
 TgCrypto
-motor
+asyncpg
 aiohttp
 uvloop==0.21.0
 python-dotenv
 psutil
 Jinja2
-dnspython
 aiofiles

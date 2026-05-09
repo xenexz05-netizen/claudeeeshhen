@@ -1,98 +1,131 @@
 import asyncio
-from motor.motor_asyncio import AsyncIOMotorClient
+import asyncpg
 from utils.logger import logger
 from vars import Var
 
 
+CREATE_TABLES_SQL = """
+CREATE TABLE IF NOT EXISTS users (
+    user_id BIGINT PRIMARY KEY,
+    is_authorized BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS banned (
+    user_id BIGINT PRIMARY KEY
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    data JSONB NOT NULL DEFAULT '{}'
+);
+"""
+
+
 class Database:
     def __init__(self):
-        self._client = None
-        self._db = None
+        self._pool = None
 
     async def connect(self):
-        self._client = AsyncIOMotorClient(
+        self._pool = await asyncpg.create_pool(
             Var.DATABASE_URL,
-            serverSelectionTimeoutMS=30000,
-            connectTimeoutMS=30000,
-            socketTimeoutMS=30000,
+            min_size=2,
+            max_size=10,
         )
-        self._db = self._client["file2link"]
-        await self.ensure_indexes()
-        logger.info("MongoDB connected")
-
-    async def ensure_indexes(self):
-        await self._db.users.create_index("user_id", unique=True)
-        await self._db.files.create_index("message_id", unique=True)
-        await self._db.banned.create_index("user_id", unique=True)
+        async with self._pool.acquire() as conn:
+            await conn.execute(CREATE_TABLES_SQL)
+        logger.info("PostgreSQL connected")
 
     async def add_user(self, user_id: int):
         try:
-            await self._db.users.update_one(
-                {"user_id": user_id},
-                {"$setOnInsert": {"user_id": user_id, "is_authorized": False}},
-                upsert=True
-            )
+            async with self._pool.acquire() as conn:
+                await conn.execute(
+                    "INSERT INTO users (user_id) VALUES ($1) ON CONFLICT DO NOTHING",
+                    user_id
+                )
         except Exception as e:
             logger.error(f"add_user error: {e}")
 
     async def is_user_exist(self, user_id: int) -> bool:
-        user = await self._db.users.find_one({"user_id": user_id})
-        return bool(user)
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow("SELECT 1 FROM users WHERE user_id=$1", user_id)
+        return bool(row)
 
     async def get_all_users(self):
-        return self._db.users.find({})
+        async with self._pool.acquire() as conn:
+            rows = await conn.fetch("SELECT user_id FROM users")
+        return rows
 
     async def total_users_count(self) -> int:
-        return await self._db.users.count_documents({})
+        async with self._pool.acquire() as conn:
+            val = await conn.fetchval("SELECT COUNT(*) FROM users")
+        return val or 0
 
     async def delete_user(self, user_id: int):
-        await self._db.users.delete_one({"user_id": user_id})
+        async with self._pool.acquire() as conn:
+            await conn.execute("DELETE FROM users WHERE user_id=$1", user_id)
 
     async def ban_user(self, user_id: int):
-        await self._db.banned.update_one(
-            {"user_id": user_id},
-            {"$set": {"user_id": user_id}},
-            upsert=True
-        )
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                "INSERT INTO banned (user_id) VALUES ($1) ON CONFLICT DO NOTHING",
+                user_id
+            )
 
     async def unban_user(self, user_id: int):
-        await self._db.banned.delete_one({"user_id": user_id})
+        async with self._pool.acquire() as conn:
+            await conn.execute("DELETE FROM banned WHERE user_id=$1", user_id)
 
     async def is_banned(self, user_id: int) -> bool:
-        doc = await self._db.banned.find_one({"user_id": user_id})
-        return bool(doc)
+        async with self._pool.acquire() as conn:
+            row = await conn.fetchrow("SELECT 1 FROM banned WHERE user_id=$1", user_id)
+        return bool(row)
 
     async def authorize_user(self, user_id: int):
-        await self._db.users.update_one(
-            {"user_id": user_id},
-            {"$set": {"is_authorized": True}},
-            upsert=True
-        )
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                """INSERT INTO users (user_id, is_authorized) VALUES ($1, TRUE)
+                   ON CONFLICT (user_id) DO UPDATE SET is_authorized=TRUE""",
+                user_id
+            )
 
     async def deauthorize_user(self, user_id: int):
-        await self._db.users.update_one(
-            {"user_id": user_id},
-            {"$set": {"is_authorized": False}}
-        )
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                "UPDATE users SET is_authorized=FALSE WHERE user_id=$1",
+                user_id
+            )
 
     async def is_authorized(self, user_id: int) -> bool:
-        user = await self._db.users.find_one({"user_id": user_id})
-        return bool(user and user.get("is_authorized", False))
+        async with self._pool.acquire() as conn:
+            val = await conn.fetchval(
+                "SELECT is_authorized FROM users WHERE user_id=$1", user_id
+            )
+        return bool(val)
 
     async def set_pushinfo(self, info: dict):
-        await self._db.settings.update_one(
-            {"key": "pushinfo"},
-            {"$set": {"key": "pushinfo", "data": info}},
-            upsert=True
-        )
+        import json
+        async with self._pool.acquire() as conn:
+            await conn.execute(
+                """INSERT INTO settings (key, data) VALUES ('pushinfo', $1)
+                   ON CONFLICT (key) DO UPDATE SET data=$1""",
+                json.dumps(info)
+            )
 
     async def get_pushinfo(self) -> dict:
-        doc = await self._db.settings.find_one({"key": "pushinfo"})
-        return doc.get("data", {}) if doc else {}
+        import json
+        async with self._pool.acquire() as conn:
+            val = await conn.fetchval(
+                "SELECT data FROM settings WHERE key='pushinfo'"
+            )
+        if val is None:
+            return {}
+        if isinstance(val, str):
+            return json.loads(val)
+        return dict(val)
 
     async def close(self):
-        if self._client:
-            self._client.close()
+        if self._pool:
+            await self._pool.close()
 
 
 db = Database()

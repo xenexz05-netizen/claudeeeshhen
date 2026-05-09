@@ -33,7 +33,7 @@ async def main():
     print("╚══════════════════════════════════════════════════════════╝")
 
     await db.connect()
-    print("   ✓ MongoDB connected")
+    print("   ✓ PostgreSQL connected")
 
     await StreamBot.start()
     bot_info = await StreamBot.get_me()
