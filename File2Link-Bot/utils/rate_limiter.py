@@ -1,4 +1,3 @@
-import asyncio
 import time
 from collections import defaultdict
 from utils.logger import logger
@@ -9,7 +8,6 @@ class RateLimiter:
     def __init__(self):
         self._user_requests: dict = defaultdict(list)
         self._global_requests: list = []
-        self._queue: asyncio.Queue = asyncio.Queue(maxsize=Var.MAX_QUEUE_SIZE)
 
     def _clean_old(self, lst: list, window: float) -> list:
         now = time.time()

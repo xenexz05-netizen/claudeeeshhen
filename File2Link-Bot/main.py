@@ -27,13 +27,34 @@ def load_plugins():
 
 
 async def set_commands():
-    from pyrogram.types import BotCommand
+    from pyrogram.types import BotCommand, BotCommandScopeChat
+
     user_cmds = [
         BotCommand("start", "Start the bot"),
         BotCommand("help", "How to use the bot"),
         BotCommand("about", "About File2Link Bot"),
     ]
     await StreamBot.set_bot_commands(user_cmds)
+
+    admin_cmds = user_cmds + [
+        BotCommand("goforuser", "Broadcast a message to all users via DM"),
+        BotCommand("pushinfo", "Set or clear the stream page announcement banner"),
+        BotCommand("broadcast", "Broadcast a message to all users"),
+        BotCommand("users", "Show total registered users"),
+        BotCommand("status", "Show bot status and active streams"),
+        BotCommand("stats", "Show system CPU RAM and disk usage"),
+        BotCommand("ban", "Ban a user from using the bot"),
+        BotCommand("unban", "Unban a previously banned user"),
+        BotCommand("shell", "Run a shell command on the server"),
+        BotCommand("restart", "Restart the bot process"),
+    ]
+    try:
+        await StreamBot.set_bot_commands(
+            admin_cmds,
+            scope=BotCommandScopeChat(chat_id=Var.OWNER_ID)
+        )
+    except Exception:
+        pass
 
 
 async def main():

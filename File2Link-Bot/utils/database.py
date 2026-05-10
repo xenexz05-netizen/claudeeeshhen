@@ -104,11 +104,13 @@ class Database:
 
     async def set_pushinfo(self, info: dict):
         import json
+        json_str = json.dumps(info)
         async with self._pool.acquire() as conn:
             await conn.execute(
-                """INSERT INTO settings (key, data) VALUES ('pushinfo', $1)
-                   ON CONFLICT (key) DO UPDATE SET data=$1""",
-                json.dumps(info)
+                """INSERT INTO settings (key, data)
+                   VALUES ('pushinfo', $1::jsonb)
+                   ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data""",
+                json_str
             )
 
     async def get_pushinfo(self) -> dict:
@@ -120,8 +122,13 @@ class Database:
         if val is None:
             return {}
         if isinstance(val, str):
-            return json.loads(val)
-        return dict(val)
+            try:
+                return json.loads(val)
+            except Exception:
+                return {}
+        if isinstance(val, dict):
+            return val
+        return {}
 
     async def close(self):
         if self._pool:

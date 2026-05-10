@@ -15,7 +15,7 @@ class Var:
     BOT_TOKEN: str = os.getenv("BOT_TOKEN", "")
     OWNER_ID: int = int(os.getenv("OWNER_ID", "0"))
     BIN_CHANNEL: int = int(os.getenv("BIN_CHANNEL", "0"))
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "")
+    DATABASE_URL: str = os.getenv("DATABASE_URL", os.getenv("POSTGRES_URL", os.getenv("DATABASE_URL", "")))
 
     _missing = [k for k, v in {
         "API_ID": API_ID, "API_HASH": API_HASH,
@@ -26,7 +26,11 @@ class Var:
         raise ValueError(f"Missing required config: {', '.join(_missing)}")
 
     if not DATABASE_URL:
-        raise ValueError("Missing required config: DATABASE_URL (PostgreSQL connection string)")
+        raise ValueError(
+            "Missing required config: DATABASE_URL\n"
+            "Set DATABASE_URL in Replit Secrets to your PostgreSQL connection string.\n"
+            "Free PostgreSQL at: https://neon.tech"
+        )
 
     FQDN: str = os.getenv("FQDN", "localhost")
     HAS_SSL: bool = _bool(os.getenv("HAS_SSL", "True"))
@@ -54,3 +58,4 @@ class Var:
 
     MULTI_CLIENT: bool = False
     NAME: str = os.getenv("NAME", "File2LinkBot")
+    BOT_USERNAME: str = os.getenv("BOT_USERNAME", "filetolink_05bot")

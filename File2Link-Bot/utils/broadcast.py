@@ -28,7 +28,8 @@ async def broadcast_message(client: Client, message: Message, mode: str = "all")
 
     async def do_broadcast():
         nonlocal sent, failed, removed
-        async for user in await db.get_all_users():
+        users = await db.get_all_users()
+        for user in users:
             if _cancel_flags.get(broadcast_id):
                 break
             user_id = user["user_id"]

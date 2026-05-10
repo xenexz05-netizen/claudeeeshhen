@@ -79,7 +79,10 @@ async function handleRequest(request, event) {
         (originResponse.status === 200 || originResponse.status === 206)) {
         const cache = caches.default;
         const cacheKey = new Request(originUrl, { headers: { Range: request.headers.get("Range") || "" } });
-        event.waitUntil(cache.put(cacheKey, response.clone()));
+        const cloneForCache = response.clone();
+        (async () => {
+            try { await cache.put(cacheKey, cloneForCache); } catch(e) {}
+        })();
     }
 
     return addSecurityHeaders(response);

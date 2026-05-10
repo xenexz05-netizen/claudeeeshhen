@@ -65,7 +65,7 @@ async def options_handler(request: web.Request):
 
 @routes.get("/", allow_head=True)
 async def root_handler(request: web.Request):
-    raise web.HTTPFound(f"https://t.me/{Var.NAME}")
+    raise web.HTTPFound("https://t.me/filetolink_05bot")
 
 
 @routes.get("/cdn-check", allow_head=True)

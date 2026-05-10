@@ -34,7 +34,7 @@ A high-speed Telegram file streaming bot powered by:
 • pyrofork + TgCrypto (fastest MTProto)
 • uvloop (libuv event loop)
 • aiohttp (zero-buffer streaming)
-• MongoDB (permanent storage)
+• PostgreSQL via asyncpg (permanent storage)
 
 **Creator:** [@takezo_5](https://t.me/takezo_5)
 **Updates:** [@PrimeAutoBotz](https://t.me/PrimeAutoBotz)

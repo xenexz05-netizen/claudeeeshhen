@@ -78,33 +78,53 @@
             font-weight: 800;
             letter-spacing: -0.5px;
         }
-        .logo .prime { color: var(--red); text-shadow: var(--red-glow); }
-        .logo .auto  { color: #ffffff; }
-        .logo .bots  { color: var(--blue); text-shadow: var(--blue-glow); }
-        .logo .sep   { color: var(--border); margin: 0 6px; }
-        .logo .tak   { color: #ffffff; }
-        .logo .ezo   { color: var(--green); text-shadow: var(--green-glow); }
 
-        .header-tag {
+        .open-bot-header-btn {
             margin-left: auto;
-            font-size: 0.72rem;
-            color: var(--text-dim);
-            border: 1px solid var(--border);
-            padding: 3px 10px;
-            border-radius: 99px;
+            background: linear-gradient(135deg, #00ff88, #00cc66);
+            color: #050a0e;
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 8px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            box-shadow: 0 0 10px rgba(0,255,136,0.5), 0 0 25px rgba(0,255,136,0.2);
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .open-bot-header-btn:hover {
+            box-shadow: 0 0 20px rgba(0,255,136,0.8), 0 0 45px rgba(0,255,136,0.4);
+            transform: translateY(-1px);
         }
 
         #announce-banner {
             display: none;
-            background: linear-gradient(90deg, #0d1f2d, #0b1a24);
-            border-bottom: 1px solid var(--border);
-            padding: 10px 24px;
-            font-size: 0.85rem;
-            color: var(--green);
+            max-width: 860px;
+            width: calc(100% - 32px);
+            margin: 0 auto 24px auto;
+            background: rgba(0, 255, 136, 0.06);
+            border: 1px solid rgba(0, 255, 136, 0.25);
+            border-radius: 12px;
+            padding: 16px 20px;
+            color: #ffffff;
+            font-size: 0.9rem;
+            line-height: 1.6;
             position: relative;
-            z-index: 9;
+            z-index: 5;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.08);
         }
         #announce-banner.visible { display: block; }
+        #announce-banner img {
+            max-width: 100%;
+            border-radius: 8px;
+            display: block;
+            margin-bottom: 8px;
+        }
+        #announce-banner a {
+            color: #00ff88;
+            text-decoration: underline;
+        }
+        #announce-banner p { margin: 0; }
 
         main {
             flex: 1;
@@ -320,14 +340,12 @@
 
     <header>
         <div class="logo">
-            <span class="prime">Prime</span><span class="auto">Auto</span><span class="bots">Bots</span>
-            <span class="sep">|</span>
-            <span class="tak">tak</span><span class="ezo">ezo_5</span>
+            <span style="color:#ffffff;">File</span><span style="color:#00ff88;text-shadow:0 0 10px #00ff88,0 0 25px #00ff88,0 0 45px #00cc66;">2Link</span><span style="color:#ffffff;"> Bot</span>
         </div>
-        <div class="header-tag">File2Link v2.0</div>
+        <a href="https://t.me/filetolink_05bot" target="_blank" class="open-bot-header-btn">
+            🤖 Open Bot
+        </a>
     </header>
-
-    <div id="announce-banner"></div>
 
     <main>
         <div class="file-card">
@@ -375,7 +393,7 @@
             <a href="{{ stream_url }}?download=1" class="btn btn-secondary" download="{{ file_name }}">
                 ⬇️ Download
             </a>
-            <a href="https://t.me/{{ bot_username }}" class="btn btn-tg" target="_blank">
+            <a href="https://t.me/filetolink_05bot" class="btn btn-tg" target="_blank">
                 ✈️ Open Bot
             </a>
         </div>
@@ -400,6 +418,8 @@
         </div>
     </main>
 
+    <div id="announce-banner"></div>
+
     <footer>
         Powered by
         <a href="https://t.me/PrimeAutoBotz" target="_blank">
@@ -414,13 +434,12 @@
     </footer>
 
     <script>
-        // Fetch pushinfo announcement banner
         fetch('/api/pushinfo')
             .then(r => r.json())
             .then(data => {
-                if (data && (data.content || data.type)) {
+                if (data && data.content) {
                     const banner = document.getElementById('announce-banner');
-                    banner.textContent = '📌 ' + (data.content || '');
+                    banner.innerHTML = '📌 &nbsp;' + (data.content || '');
                     banner.classList.add('visible');
                 }
             })
